@@ -518,11 +518,17 @@
             <div class="panel">
               <div class="panel-header">
                 <h3 class="panel-title">1. Konektor Firebase & GAS Micro-Bridge (Opsi 4)</h3>
-                <button id="btn-auto-setup-db" type="button" class="btn btn-primary btn-sm">
-                  <i data-lucide="database" width="15" height="15"></i> Auto-Setup Data Nyata ke Firestore
-                </button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button id="btn-backup-sheets" type="button" class="btn btn-secondary btn-sm">
+                    <i data-lucide="sheet" width="15" height="15"></i> Backup 1 Klik ke Google Sheets
+                  </button>
+                  <button id="btn-auto-setup-db" type="button" class="btn btn-primary btn-sm">
+                    <i data-lucide="database" width="15" height="15"></i> Auto-Setup Data Nyata ke Firestore
+                  </button>
+                </div>
               </div>
               <div class="panel-body">
+                <div id="backup-sheet-result" class="alert-inline alert-success hidden"></div>
                 <form id="form-connector">
                   <div class="field">
                     <label for="cfg-firebase-json">Objek JSON <code>firebaseConfig</code> (dari Firebase Console)</label>

@@ -1108,6 +1108,74 @@
     });
 
     document.getElementById('btn-auto-setup-db').addEventListener('click', autoSetupDatabase);
+
+    // DPL: Backup 1 Klik ke Google Sheets (6 Tab Lengkap di Drive Privat)
+    const btnBackupSheets = document.getElementById('btn-backup-sheets');
+    if (btnBackupSheets) {
+      btnBackupSheets.addEventListener('click', async () => {
+        const resBox = document.getElementById('backup-sheet-result');
+        btnBackupSheets.disabled = true;
+        showToast('Mengirim backup 6 tab ke Google Sheets...');
+
+        const tabs = [
+          {
+            name: '1_Nilai_K3',
+            headers: ['ID', 'Nama Mahasiswa', 'Prodi', 'Fakultas', 'NIM', 'Proker Primary', 'Proker Secondary', 'Flagship U', 'A (Eksekusi)', 'B (Capaian)', 'C (Flagship)', 'Skor K3', 'Status'],
+            rows: store.students.map(m => {
+              const r = calcK3ForStudent(m);
+              return [m.id, m.username, m.prodi || '-', m.fakultas, m.nim || '-', m.primaryId, m.secondaryId || '-', m.flagship, Number(r.A.toFixed(2)), Number(r.B.toFixed(2)), Number(r.C.toFixed(2)), Number(r.score.toFixed(2)), r.status];
+            })
+          },
+          {
+            name: '2_20_Proker',
+            headers: ['Kode', 'Jenis', 'Nama Program', 'Penanggung Jawab', 'Lokasi', 'Waktu', 'Biaya', 'Keterlaksanaan', 'Capaian (%)'],
+            rows: store.programs.map(p => [p.id, p.jenis, p.nama, p.pjNama, p.lokasi, p.waktu, p.biaya, store.executions[p.id]?.status || '-', Math.round(avgProgramAchievement(p.id) * 100) + '%'])
+          },
+          {
+            name: '3_Capaian_Indikator',
+            headers: ['ID Indikator', 'Program', 'Slot', 'Indikator', 'Baseline', 'Target', 'Realisasi', 'ID Bukti', 'Status', 'Catatan'],
+            rows: Object.values(store.achievements).map(a => [a.id, a.programId, a.slot, a.nama, a.baseline ?? '', a.target ?? '', a.realisasi ?? '', a.evidenceId || '-', indicatorStatusLabel(a).text, a.tindakLanjut || '-'])
+          },
+          {
+            name: '4_Logbook_Harian',
+            headers: ['ID', 'Tanggal', 'Mahasiswa', 'Program', 'Uraian Aktivitas', 'Refleksi', 'Status'],
+            rows: store.logbooks.map(l => [l.id, l.tanggal, l.userName || l.userId, l.programId || 'Umum', l.aktivitas, l.refleksi || '-', l.status])
+          },
+          {
+            name: '5_Survei_Prioritas',
+            headers: ['ID', 'Permasalahan', 'Potensi', 'Dusun', 'Sumber', 'Evidence Gate', 'Skor IP', 'Status', 'Adjudikasi DPL'],
+            rows: store.surveys.map(s => [s.id, s.masalah, s.potensi || '-', s.dusun, s.sumber, s.gate, s.ip, s.status, s.adjudication])
+          },
+          {
+            name: '6_Izin_dan_Audit',
+            headers: ['Kategori', 'Waktu/Tanggal', 'Aktor/Mahasiswa', 'Status/Aksi', 'Detail/Alasan'],
+            rows: [
+              ...store.leaves.map(l => ['IZIN', l.tanggal, l.userName, l.status, `Coverage: ${l.coverage} | Alasan: ${l.alasan}`]),
+              ...store.auditLogs.map(a => ['AUDIT', a.timestamp, a.actor, a.action, a.detail])
+            ]
+          }
+        ];
+
+        try {
+          const res = await callGasBridge({ action: 'backupToSheet', tabs });
+          if (res.ok) {
+            addAudit('BACKUP_TO_SHEETS', `Backup 6 tab berhasil ke ${res.spreadsheetName}`);
+            if (resBox) {
+              resBox.classList.remove('hidden');
+              resBox.innerHTML = `<i data-lucide="check-circle" width="16" height="16"></i><span><strong>Backup Berhasil!</strong> File <strong>${esc(res.spreadsheetName)}</strong> diperbarui. <a href="${esc(res.spreadsheetUrl)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700;text-decoration:underline;">Buka Google Sheets</a></span>`;
+              renderIcons();
+            }
+            showToast('Backup 6 tab ke Google Sheets berhasil!');
+          } else {
+            showToast('Gagal backup: ' + (res.error || 'Cek deploy Kode.gs'));
+          }
+        } catch (err) {
+          showToast('Gagal menghubungi GAS Micro-Bridge: ' + err.message);
+        } finally {
+          btnBackupSheets.disabled = false;
+        }
+      });
+    }
     document.getElementById('btn-export-xlsx').addEventListener('click', exportK3ToXlsx);
     document.getElementById('btn-export-pdf').addEventListener('click', () => window.print());
     document.getElementById('btn-mhs-export-pdf').addEventListener('click', () => window.print());
