@@ -213,7 +213,8 @@
     };
   }
 
-  let store = loadStore();
+  let store = null;
+  store = loadStore();
   let currentUser = null; // { id, username, role: 'dpl'|'mahasiswa', fakultas, nim, primaryId, secondaryId, flagship }
   let currentView = null;
   let db = null;
