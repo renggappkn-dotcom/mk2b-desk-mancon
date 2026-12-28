@@ -1211,3 +1211,41 @@
     renderIcons();
   });
 })();
+
+/* ============================================================================
+   PWA REGISTRATION & ADD-TO-HOME-SCREEN PROMPT (GITHUB PAGES READY)
+   ============================================================================ */
+(function initPwaSupport() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => {
+        console.warn('Service Worker gagal terdaftar:', err);
+      });
+    });
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    const btnInstall = document.getElementById('btnInstall');
+    if (btnInstall) btnInstall.classList.remove('hidden');
+  });
+
+  document.addEventListener('click', async event => {
+    const btnInstall = event.target.closest('#btnInstall');
+    if (!btnInstall || !deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      btnInstall.classList.add('hidden');
+    }
+    deferredPrompt = null;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    const btnInstall = document.getElementById('btnInstall');
+    if (btnInstall) btnInstall.classList.add('hidden');
+    deferredPrompt = null;
+  });
+})();
