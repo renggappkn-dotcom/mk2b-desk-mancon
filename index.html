@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>MK2B DESK — Manajemen KKN Desa Mancon</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Vector Icons, SheetJS (XLSX Export), & Firebase v10 Compat SDK -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+  <!-- ========================================================================
+       VIEW 0: LOGIN INTERNAL (NAMA LENGKAP + NIM / DPL RENGGA)
+       ======================================================================== -->
+  <section id="view-login" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-label="Logo MK2B DESK">
+          <rect width="40" height="40" rx="10" fill="var(--primary)"/>
+          <path d="M11 27V13H15.2L20 20.6L24.8 13H29V27H25.5V18.8L21.2 25.4H18.8L14.5 18.8V27H11Z" fill="var(--primary-fg)"/>
+        </svg>
+        <div>
+          <h1 class="auth-title">MK2B DESK</h1>
+          <p class="auth-subtitle">KKN Berdampak 2026/2027 • Kelompok 2 Desa Mancon</p>
+        </div>
+      </div>
+
+      <div id="login-error" class="alert-inline alert-danger hidden" role="alert">
+        <i data-lucide="alert-circle" width="16" height="16"></i>
+        <span>Username atau password tidak sesuai.</span>
+      </div>
+
+      <form id="login-form" autocomplete="off">
+        <div class="field">
+          <label for="input-username">Username</label>
+          <input id="input-username" name="username" class="input" type="text" placeholder="Nama lengkap sesuai Matriks atau Rengga" required>
+        </div>
+        <div class="field">
+          <label for="input-password">Password</label>
+          <input id="input-password" name="password" class="input" type="password" placeholder="NIM (Mahasiswa) atau password DPL" required>
+        </div>
+        <button id="btn-login-submit" type="submit" class="btn btn-primary" style="width:100%;">
+          <i data-lucide="log-in" width="16" height="16"></i>
+          Masuk ke MK2B DESK
+        </button>
+      </form>
+
+      <div class="auth-divider">Akses Resmi KKN Desa Mancon</div>
+      <p style="margin:0; font-size:12px; color:var(--text-muted); text-align:center;">
+        Mahasiswa: login dengan <strong>Nama Lengkap</strong> &amp; <strong>NIM</strong>.<br>
+        DPL: login dengan akun administratif DPL.
+      </p>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       APP SHELL (ISOLASI KETAT: MAHASISWA vs DPL)
+       ======================================================================== -->
+  <div id="app-shell" class="app-shell hidden" data-role="">
+
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-header">
+        <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="9" fill="var(--primary)"/>
+          <path d="M11 27V13H15.2L20 20.6L24.8 13H29V27H25.5V18.8L21.2 25.4H18.8L14.5 18.8V27H11Z" fill="var(--primary-fg)"/>
+        </svg>
+        <div>
+          <div class="brand-name">MK2B DESK</div>
+          <div class="brand-meta">Desa Mancon • Kel. 2</div>
+        </div>
+      </div>
+
+      <div class="sidebar-role-pill">
+        <div style="min-width:0;">
+          <div id="sidebar-user-name" class="role-user-name">-</div>
+          <div id="sidebar-user-role" class="role-user-sub">-</div>
+        </div>
+        <span id="sidebar-role-badge" class="badge badge-primary">-</span>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-logout-desktop" type="button" class="btn btn-ghost btn-sm" style="justify-content:flex-start;">
+          <i data-lucide="log-out" width="15" height="15"></i> Keluar Akun
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="topbar-mobile-logo">
+            <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="8" fill="var(--primary)"/>
+              <path d="M11 27V13H15.2L20 20.6L24.8 13H29V27H25.5V18.8L21.2 25.4H18.8L14.5 18.8V27H11Z" fill="var(--primary-fg)"/>
+            </svg>
+          </span>
+          <h1 id="topbar-page-title" class="page-title">Beranda</h1>
+        </div>
+        <div class="topbar-actions">
+          <span id="connection-status-badge" class="badge badge-warning hide-mobile">
+            <span class="status-dot"></span> MODE DEMO (LOKAL)
+          </span>
+          <button id="btn-theme-toggle" type="button" class="btn btn-ghost btn-icon" aria-label="Ganti Tema">
+            <i data-lucide="moon" width="18" height="18"></i>
+          </button>
+          <button id="btn-logout-mobile" type="button" class="btn btn-ghost btn-icon" aria-label="Keluar">
+            <i data-lucide="log-out" width="18" height="18"></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-container">
+
+        <!-- ================================================================
+             PORTAL MAHASISWA (INPUT 1 PINTU — TERISOLASI DARI MONITORING DPL)
+             ================================================================ -->
+        <div id="portal-mahasiswa" class="hidden">
+
+          <!-- MHS 1: BERANDA -->
+          <section id="view-mhs-beranda" class="role-view" data-view="mhs-beranda">
+            <div class="section-header">
+              <div>
+                <h2>Ruang Kerja Mahasiswa</h2>
+                <p>Input 1 pintu mulai survei lapangan, pelaksanaan proker, logbook, hingga laporan individu.</p>
+              </div>
+              <button type="button" class="btn btn-primary" data-jump="mhs-aktivitas">
+                <i data-lucide="plus" width="16" height="16"></i> Isi Logbook Hari Ini
+              </button>
+            </div>
+
+            <div class="kpi-grid cols-3">
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Proker Tanggung Jawab</span><i data-lucide="briefcase" width="16" height="16"></i></div>
+                <div id="kpi-mhs-proker" class="kpi-value mono">0</div>
+                <div class="kpi-sub">Program Individual + Unggulan Bank Sampah</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Logbook Tercatat</span><i data-lucide="book-open" width="16" height="16"></i></div>
+                <div id="kpi-mhs-logbook" class="kpi-value mono">0</div>
+                <div class="kpi-sub">Tersinkronisasi otomatis ke monitoring DPL</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Periode KKN</span><i data-lucide="calendar" width="16" height="16"></i></div>
+                <div class="kpi-value" style="font-size:16px; color:var(--primary);">22 Des – 22 Jan</div>
+                <div class="kpi-sub">Desa Mancon, Kec. Wilangan, Nganjuk</div>
+              </div>
+            </div>
+
+            <div class="quick-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-jump="mhs-proker"><i data-lucide="clipboard-list" width="15" height="15"></i> Input Survei / Capaian</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-jump="mhs-aktivitas"><i data-lucide="calendar-off" width="15" height="15"></i> Ajukan Izin</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-jump="mhs-laporan"><i data-lucide="upload" width="15" height="15"></i> Unggah Bukti Drive</button>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><h3 class="panel-title">Riwayat Logbook Terbaru Saya</h3></div>
+              <div class="table-wrap">
+                <table id="table-mhs-logbook">
+                  <thead><tr><th>Tanggal</th><th>Program</th><th>Uraian Aktivitas</th><th>Status</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- MHS 2: SURVEI & PROKER -->
+          <section id="view-mhs-proker" class="role-view hidden" data-view="mhs-proker">
+            <div class="section-header">
+              <div>
+                <h2>Survei, Keterlaksanaan & Capaian Indikator</h2>
+                <p>Sesuai PRD v2.0, Keterlaksanaan (T/S/TT) dan Capaian Indikator dikelola terpisah.</p>
+              </div>
+            </div>
+
+            <div class="subtabs">
+              <button type="button" class="subtab-btn active" data-subtab="mhs-eksekusi">1. Keterlaksanaan (T/S/TT)</button>
+              <button type="button" class="subtab-btn" data-subtab="mhs-capaian">2. Capaian Indikator</button>
+              <button type="button" class="subtab-btn" data-subtab="mhs-survei">3. Input Temuan Survei</button>
+            </div>
+
+            <div class="subtab-panel" data-subtab-panel="mhs-eksekusi">
+              <div class="panel">
+                <div class="panel-header">
+                  <h3 class="panel-title">Status Keterlaksanaan Program Saya</h3>
+                  <span class="badge badge-info">T = 100 • S = 50 • TT = 0</span>
+                </div>
+                <div class="table-wrap">
+                  <table id="table-mhs-eksekusi">
+                    <thead><tr><th>Program Kerja</th><th>Peran</th><th>Status</th><th>Simpan</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-panel hidden" data-subtab-panel="mhs-capaian">
+              <div class="panel">
+                <div class="panel-header">
+                  <h3 class="panel-title">Update Capaian Indikator</h3>
+                  <span class="badge badge-warning">Tanpa bukti = otomatis 0%</span>
+                </div>
+                <div class="panel-body">
+                  <form id="form-capaian-indikator">
+                    <div class="field">
+                      <label for="cap-indikator">Indikator Program (Output / Hasil / Hasil 2)</label>
+                      <select id="cap-indikator" class="select" required></select>
+                    </div>
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="cap-realisasi">Angka Realisasi</label>
+                        <input id="cap-realisasi" class="input mono" type="number" step="any" min="0" required>
+                      </div>
+                      <div class="field">
+                        <label for="cap-bukti">Tautkan Bukti (Evidence Library)</label>
+                        <select id="cap-bukti" class="select"></select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="cap-catatan">Penyebab / Tindak Lanjut</label>
+                      <input id="cap-catatan" class="input" type="text" placeholder="Opsional: catatan evaluasi lapangan">
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="save" width="15" height="15"></i> Simpan Capaian Indikator</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-panel hidden" data-subtab-panel="mhs-survei">
+              <div class="panel">
+                <div class="panel-header"><h3 class="panel-title">Input Temuan Survei Lapangan</h3></div>
+                <div class="panel-body">
+                  <form id="form-input-survei">
+                    <div class="form-grid-3">
+                      <div class="field">
+                        <label for="survei-dusun">Lokasi Dusun</label>
+                        <select id="survei-dusun" class="select" required></select>
+                      </div>
+                      <div class="field">
+                        <label for="survei-metode">Sumber Informasi</label>
+                        <input id="survei-metode" class="input" type="text" placeholder="Observasi / Wawancara" required>
+                      </div>
+                      <div class="field">
+                        <label for="survei-gate">Level Bukti (Evidence Gate)</label>
+                        <select id="survei-gate" class="select">
+                          <option value="E1">E1 — 1 sumber langsung</option>
+                          <option value="E2" selected>E2 — Bukti memadai</option>
+                          <option value="E3">E3 — Bukti kuat multi-sumber</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="survei-deskripsi">Permasalahan Lapangan</label>
+                      <textarea id="survei-deskripsi" class="textarea" required></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="survei-potensi">Potensi Desa Terkait</label>
+                      <input id="survei-potensi" class="input" type="text" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="send" width="15" height="15"></i> Kirim Temuan ke DPL</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- MHS 3: AKTIVITAS HARIAN -->
+          <section id="view-mhs-aktivitas" class="role-view hidden" data-view="mhs-aktivitas">
+            <div class="section-header">
+              <div>
+                <h2>Aktivitas Harian</h2>
+                <p>Isi logbook kegiatan atau ajukan izin langsung dari HP.</p>
+              </div>
+            </div>
+
+            <div class="subtabs">
+              <button type="button" class="subtab-btn active" data-subtab="mhs-logbook">Logbook Harian</button>
+              <button type="button" class="subtab-btn" data-subtab="mhs-izin">Pengajuan Izin</button>
+            </div>
+
+            <div class="subtab-panel" data-subtab-panel="mhs-logbook">
+              <div class="panel">
+                <div class="panel-header"><h3 class="panel-title">Catat Logbook Harian</h3></div>
+                <div class="panel-body">
+                  <form id="form-logbook-harian">
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="log-tanggal">Tanggal</label>
+                        <input id="log-tanggal" class="input mono" type="date" value="2026-12-28" required>
+                      </div>
+                      <div class="field">
+                        <label for="log-proker">Program Terkait</label>
+                        <select id="log-proker" class="select"></select>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="log-aktivitas">Uraian Aktivitas & Kontribusi</label>
+                      <textarea id="log-aktivitas" class="textarea" required></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="log-refleksi">Refleksi / Tindak Lanjut</label>
+                      <input id="log-refleksi" class="input" type="text">
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i data-lucide="check" width="15" height="15"></i> Simpan Logbook</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-panel hidden" data-subtab-panel="mhs-izin">
+              <div class="panel">
+                <div class="panel-header">
+                  <h3 class="panel-title">Ajukan Izin ke DPL</h3>
+                  <span class="badge badge-neutral">Izin tidak memotong K3 otomatis</span>
+                </div>
+                <div class="panel-body">
+                  <form id="form-pengajuan-izin">
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="izin-tanggal">Tanggal Izin</label>
+                        <input id="izin-tanggal" class="input mono" type="date" required>
+                      </div>
+                      <div class="field">
+                        <label for="izin-coverage">Rekan Pengganti (Coverage)</label>
+                        <input id="izin-coverage" class="input" type="text" required>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="izin-alasan">Alasan Izin (Privat — hanya dibaca DPL)</label>
+                      <textarea id="izin-alasan" class="textarea" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Kirim Pengajuan Izin</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- MHS 4: BUKTI & LAPORAN -->
+          <section id="view-mhs-laporan" class="role-view hidden" data-view="mhs-laporan">
+            <div class="section-header">
+              <div>
+                <h2>Bukti Drive Privat & Laporan Individu</h2>
+                <p>Unggah berkas bukti ke Google Drive privat via GAS Micro-Bridge atau cetak laporan pribadi.</p>
+              </div>
+              <button id="btn-mhs-export-pdf" type="button" class="btn btn-primary">
+                <i data-lucide="printer" width="16" height="16"></i> Cetak / Simpan PDF Saya
+              </button>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><h3 class="panel-title">Unggah Bukti Kegiatan (Drive Privat)</h3></div>
+              <div class="panel-body">
+                <form id="form-upload-evidence">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="ev-program">Program Terkait</label>
+                      <select id="ev-program" class="select"></select>
+                    </div>
+                    <div class="field">
+                      <label for="ev-file">Pilih Berkas (JPG/PNG/PDF, maks. 10 MB)</label>
+                      <input id="ev-file" class="input" type="file" accept=".jpg,.jpeg,.png,.pdf,.docx,.xlsx" required>
+                    </div>
+                  </div>
+                  <button id="btn-upload-ev" type="submit" class="btn btn-primary"><i data-lucide="upload-cloud" width="15" height="15"></i> Unggah ke Google Drive Privat</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><h3 class="panel-title">Daftar Bukti Saya</h3></div>
+              <div class="table-wrap">
+                <table id="table-mhs-evidence">
+                  <thead><tr><th>ID</th><th>Nama Berkas</th><th>Program</th><th>Status</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ================================================================
+             PORTAL DPL (MONITORING REAL-TIME, VERIFIKASI, K3 & SISTEM)
+             ================================================================ -->
+        <div id="portal-dpl" class="hidden">
+
+          <!-- DPL 1: MONITORING -->
+          <section id="view-dpl-monitoring" class="role-view" data-view="dpl-monitoring">
+            <div class="section-header">
+              <div>
+                <h2>Dashboard Monitoring DPL</h2>
+                <p>Pemantauan real-time Kelompok 2 Desa Mancon (18 Mahasiswa • 20 Program Kerja).</p>
+              </div>
+              <button type="button" class="btn btn-primary" data-jump="dpl-k3">
+                <i data-lucide="file-spreadsheet" width="16" height="16"></i> Rekap K3 & Ekspor
+              </button>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Mahasiswa Terdaftar</span><i data-lucide="users" width="16" height="16"></i></div>
+                <div id="kpi-dpl-mahasiswa" class="kpi-value mono">18 / 18</div>
+                <div class="kpi-sub">FEB & FKIP UPMS Nganjuk</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Program Kerja</span><i data-lucide="layers" width="16" height="16"></i></div>
+                <div id="kpi-dpl-proker" class="kpi-value mono">20</div>
+                <div class="kpi-sub">19 Individual (I) • 1 Unggulan (U)</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Antrean Verifikasi</span><i data-lucide="inbox" width="16" height="16"></i></div>
+                <div id="kpi-dpl-pending" class="kpi-value mono" style="color:var(--warning);">0</div>
+                <div class="kpi-sub">Survei & izin menunggu persetujuan</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label"><span>Status K3 LPPM</span><i data-lucide="award" width="16" height="16"></i></div>
+                <div id="kpi-dpl-k3-status" class="kpi-value" style="font-size:17px;">Provisional</div>
+                <div class="kpi-sub">Bobot 40 / 40 / 20</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Antrean Verifikasi Survei & Persetujuan Izin</h3>
+                <span class="badge badge-warning">Real-Time Queue</span>
+              </div>
+              <div class="table-wrap">
+                <table id="table-dpl-antrean">
+                  <thead><tr><th>Jenis</th><th>Sumber</th><th>Ringkasan</th><th>Bukti</th><th>Keputusan DPL</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- DPL 2: VERIFIKASI & PRIORITAS -->
+          <section id="view-dpl-verifikasi" class="role-view hidden" data-view="dpl-verifikasi">
+            <div class="section-header">
+              <div>
+                <h2>Ranking Advisory & Adjudikasi Prioritas</h2>
+                <p>Evidence Gate E0/E1 otomatis tertahan. Nilai seri mempertahankan competition ranking.</p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Matriks Prioritas Masalah Desa Mancon</h3>
+                <span class="badge badge-neutral">IP = &Sigma;[w&#7522; &times; (s&#7522;&minus;1)/4] &times; 100</span>
+              </div>
+              <div class="table-wrap">
+                <table id="table-dpl-ranking">
+                  <thead><tr><th>Rank</th><th>Permasalahan & Dusun</th><th>Gate</th><th>Skor IP</th><th>Status Adjudikasi</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- DPL 3: MONITORING 20 PROKER -->
+          <section id="view-dpl-proker" class="role-view hidden" data-view="dpl-proker">
+            <div class="section-header">
+              <div>
+                <h2>Monitoring 20 Program Kerja Nyata</h2>
+                <p>19 Program Individual (I) dan 1 Program Unggulan Bank Sampah (U • RAB Rp 1.550.000).</p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="table-wrap">
+                <table id="table-monitoring-proker">
+                  <thead><tr><th>Kode</th><th>Nama Program, Lokasi & Waktu</th><th>Penanggung Jawab</th><th>Keterlaksanaan</th><th>Capaian Indikator</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- DPL 4: K3 & LAPORAN -->
+          <section id="view-dpl-k3" class="role-view hidden" data-view="dpl-k3">
+            <div class="section-header">
+              <div>
+                <h2>Evaluasi K3 Deterministik & Ekspor Laporan</h2>
+                <p>Rumus resmi: K3 = 0,4&times;A + 0,4&times;B + 0,2&times;C. AI hanya untuk sintesis narasi advisory.</p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btn-export-xlsx" type="button" class="btn btn-secondary"><i data-lucide="sheet" width="15" height="15"></i> Ekspor XLSX</button>
+                <button id="btn-export-pdf" type="button" class="btn btn-primary"><i data-lucide="printer" width="15" height="15"></i> Cetak / PDF</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Rekap Nilai K3 (18 Mahasiswa Desa Mancon)</h3>
+                <button id="btn-run-ai-synthesis" type="button" class="btn btn-secondary btn-sm">
+                  <i data-lucide="cpu" width="15" height="15"></i> Sintesis Narasi AI (Gemini)
+                </button>
+              </div>
+              <div id="ai-result-box" class="ai-output-box hidden" style="margin:14px 18px 0;"></div>
+              <div class="table-wrap">
+                <table id="table-dpl-k3">
+                  <thead><tr><th>Mahasiswa</th><th>A (Eksekusi)</th><th>B (Capaian)</th><th>C (Flagship U)</th><th>Skor K3</th><th>Status</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- DPL 5: SISTEM, KONEKTOR FIREBASE/GAS, ROSTER NIM & AUDIT -->
+          <section id="view-dpl-sistem" class="role-view hidden" data-view="dpl-sistem">
+            <div class="section-header">
+              <div>
+                <h2>Sistem, Koneksi Cloud & Audit Trail</h2>
+                <p>Khusus DPL: sambungkan Firebase + GAS Micro-Bridge, Auto-Setup data nyata, & impor NIM resmi.</p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">1. Konektor Firebase & GAS Micro-Bridge (Opsi 4)</h3>
+                <button id="btn-auto-setup-db" type="button" class="btn btn-primary btn-sm">
+                  <i data-lucide="database" width="15" height="15"></i> Auto-Setup Data Nyata ke Firestore
+                </button>
+              </div>
+              <div class="panel-body">
+                <form id="form-connector">
+                  <div class="field">
+                    <label for="cfg-firebase-json">Objek JSON <code>firebaseConfig</code> (dari Firebase Console)</label>
+                    <textarea id="cfg-firebase-json" class="textarea mono" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="cfg-gas-url">URL Web App <code>Kode.gs</code> Micro-Bridge (Drive Privat & AI)</label>
+                    <input id="cfg-gas-url" class="input mono" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+                  </div>
+                  <button type="submit" class="btn btn-primary">Simpan & Hubungkan</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="panel">
+                <div class="panel-header"><h3 class="panel-title">2. Pengesahan K3 LPPM</h3></div>
+                <div class="panel-body">
+                  <form id="form-config-k3">
+                    <div class="field">
+                      <label for="cfg-lppm-ref">Nomor SK / Referensi LPPM</label>
+                      <input id="cfg-lppm-ref" class="input" type="text" placeholder="Contoh: SK-LPPM/UPMS/2026/042">
+                    </div>
+                    <div class="field">
+                      <label for="cfg-k3-status">Status Pengesahan</label>
+                      <select id="cfg-k3-status" class="select">
+                        <option value="Draft">Draft (Provisional)</option>
+                        <option value="Approved">Approved (Resmi)</option>
+                      </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan Status K3</button>
+                  </form>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header"><h3 class="panel-title">3. Import Roster NIM (18 Mahasiswa)</h3></div>
+                <div class="panel-body">
+                  <form id="form-import-nim">
+                    <div class="field">
+                      <label for="roster-nim-input">Tempel Daftar <code>Nama Lengkap, NIM</code> (1 baris per mahasiswa)</label>
+                      <textarea id="roster-nim-input" class="textarea mono" placeholder="Ayuk Putri Pratiwi, 230101001&#10;M. Wahyuda Pratama, 230101013"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Perbarui Roster NIM</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header"><h3 class="panel-title">4. Audit Trail (Append-Only)</h3></div>
+              <div class="table-wrap">
+                <table id="table-dpl-audit">
+                  <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Detail</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </main>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi Bawah"></nav>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <i data-lucide="check-circle" width="16" height="16"></i>
+    <span id="toast-text">Tersimpan</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
