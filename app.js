@@ -489,6 +489,14 @@
     document.querySelectorAll('#sidebar-nav .nav-item, #bottom-nav .bottom-nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.nav === viewId);
     });
+    try {
+      const rawSess = localStorage.getItem(LS_KEYS.SESSION);
+      if (rawSess) {
+        const s = JSON.parse(rawSess);
+        s.lastView = viewId;
+        localStorage.setItem(LS_KEYS.SESSION, JSON.stringify(s));
+      }
+    } catch (_) {}
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -718,7 +726,7 @@
   // ==========================================================================
   // 8. LOGIN & ISOLASI PORTAL
   // ==========================================================================
-  function enterPortal(userObj) {
+  function enterPortal(userObj, options) {
     currentUser = userObj;
     document.getElementById('view-login').classList.add('hidden');
     const shell = document.getElementById('app-shell');
@@ -748,12 +756,24 @@
       btn.addEventListener('click', () => switchView(btn.dataset.nav));
     });
 
+    const opts = options || {};
+    const targetView = (opts.restoreView && items.some(it => it.id === opts.restoreView)) ? opts.restoreView : items[0].id;
+    try {
+      localStorage.setItem(LS_KEYS.SESSION, JSON.stringify({
+        user: userObj,
+        lastView: targetView,
+        expiresAt: Date.now() + (8 * 60 * 60 * 1000) // TTL 8 jam (PRD SESSION_TTL_MINUTES = 480)
+      }));
+    } catch (_) {}
     renderCurrentPortal();
-    switchView(items[0].id);
-    showToast(`Masuk sebagai ${userObj.role.toUpperCase()} (${userObj.username})`);
+    switchView(targetView);
+    if (!opts.silent) {
+      showToast(`Masuk sebagai ${userObj.role.toUpperCase()} (${userObj.username})`);
+    }
   }
 
   function logout() {
+    try { localStorage.removeItem(LS_KEYS.SESSION); } catch (_) {}
     currentUser = null;
     currentView = null;
     document.getElementById('app-shell').classList.add('hidden');
@@ -831,6 +851,19 @@
     if (gasInput && conn.gasBridgeUrl) gasInput.value = conn.gasBridgeUrl;
 
     initFirebaseIfConfigured();
+
+    // Pulihkan sesi login jika belum kedaluwarsa (anti logout saat refresh)
+    try {
+      const rawSess = localStorage.getItem(LS_KEYS.SESSION);
+      if (rawSess) {
+        const sess = JSON.parse(rawSess);
+        if (sess && sess.user && sess.expiresAt && Date.now() < sess.expiresAt) {
+          enterPortal(sess.user, { restoreView: sess.lastView, silent: true });
+        } else {
+          localStorage.removeItem(LS_KEYS.SESSION);
+        }
+      }
+    } catch (_) {}
 
     // Login Form
     document.getElementById('login-form').addEventListener('submit', e => {

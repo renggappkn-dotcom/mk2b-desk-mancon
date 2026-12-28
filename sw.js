@@ -1,7 +1,7 @@
 /* ============================================================================
    MK2B DESK — SERVICE WORKER (PWA GITHUB PAGES + SMART API BYPASS)
    ============================================================================ */
-const CACHE_NAME = 'mk2b-desk-static-v2';
+const CACHE_NAME = 'mk2b-desk-static-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
